@@ -13,6 +13,21 @@ export function parse<S extends ZodTypeAny>(schema: S, data: unknown): z.infer<S
   return schema.parse(data);
 }
 
+// Postgres INTEGER (int4) upper bound; larger ids can't exist and would make pg throw.
+const MAX_ID = 2_147_483_647;
+
+/**
+ * Read a numeric route param such as `:id`. Anything that isn't a whole number
+ * from 1 to MAX_ID is a 400, so junk like `/orders/abc` never reaches Postgres
+ * (where `NaN` or an out-of-range value would surface as a 500).
+ */
+export function idParam(req: Request, name = "id"): number {
+  const raw = req.params[name] ?? "";
+  const id = /^[0-9]{1,10}$/.test(raw) ? Number(raw) : NaN;
+  if (!(id >= 1 && id <= MAX_ID)) throw new HttpError(400, `invalid ${name}`);
+  return id;
+}
+
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof ZodError) {
     res.status(400).json({ error: "validation failed", details: err.flatten().fieldErrors });

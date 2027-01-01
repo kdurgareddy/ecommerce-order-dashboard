@@ -3,7 +3,7 @@ import { z } from "zod";
 import { authenticate, requirePermission } from "../auth.js";
 import { pool } from "../db.js";
 import { notFound } from "../errors.js";
-import { asyncHandler, parse } from "../middleware.js";
+import { asyncHandler, idParam, parse } from "../middleware.js";
 
 export const customersRouter = Router();
 customersRouter.use(authenticate);
@@ -28,7 +28,7 @@ customersRouter.get(
   "/:id",
   requirePermission("customers:read"),
   asyncHandler(async (req, res) => {
-    const { rows: [c] } = await pool.query("SELECT * FROM customers WHERE id = $1", [Number(req.params.id)]);
+    const { rows: [c] } = await pool.query("SELECT * FROM customers WHERE id = $1", [idParam(req)]);
     if (!c) throw notFound("customer");
     res.json(c);
   }),

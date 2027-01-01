@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { authenticate, requirePermission } from "../auth.js";
-import { asyncHandler, parse } from "../middleware.js";
+import { asyncHandler, idParam, parse } from "../middleware.js";
 import { ORDER_STATUSES } from "../services/orderStatus.js";
 import { createOrder, getOrder, listOrders, transitionOrder } from "../services/orders.js";
 
@@ -28,7 +28,7 @@ ordersRouter.get(
   "/:id",
   requirePermission("orders:read"),
   asyncHandler(async (req, res) => {
-    res.json(await getOrder(Number(req.params.id)));
+    res.json(await getOrder(idParam(req)));
   }),
 );
 
@@ -56,9 +56,10 @@ ordersRouter.post(
   "/:id/status",
   requirePermission("orders:transition"),
   asyncHandler(async (req, res) => {
+    const id = idParam(req);
     const { status, note } = parse(StatusBody, req.body);
-    await transitionOrder(Number(req.params.id), status, req.user!.id, note);
-    res.json(await getOrder(Number(req.params.id)));
+    await transitionOrder(id, status, req.user!.id, note);
+    res.json(await getOrder(id));
   }),
 );
 
@@ -66,8 +67,9 @@ ordersRouter.post(
   "/:id/cancel",
   requirePermission("orders:cancel"),
   asyncHandler(async (req, res) => {
+    const id = idParam(req);
     const { note } = parse(z.object({ note: z.string().max(300).optional() }), req.body ?? {});
-    await transitionOrder(Number(req.params.id), "cancelled", req.user!.id, note);
-    res.json(await getOrder(Number(req.params.id)));
+    await transitionOrder(id, "cancelled", req.user!.id, note);
+    res.json(await getOrder(id));
   }),
 );

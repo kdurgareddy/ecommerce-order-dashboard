@@ -4,7 +4,7 @@ import { z } from "zod";
 import { authenticate, requirePermission } from "../auth.js";
 import { pool } from "../db.js";
 import { conflict, notFound } from "../errors.js";
-import { asyncHandler, parse } from "../middleware.js";
+import { asyncHandler, idParam, parse } from "../middleware.js";
 import { ROLES } from "../roles.js";
 
 export const usersRouter = Router();
@@ -48,7 +48,7 @@ const UpdateUser = z.object({
 usersRouter.patch(
   "/:id",
   asyncHandler(async (req, res) => {
-    const id = Number(req.params.id);
+    const id = idParam(req);
     const b = parse(UpdateUser, req.body);
     if (id === req.user!.id && ((b.role && b.role !== "admin") || b.active === false)) {
       throw conflict("you cannot demote or deactivate your own account");

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { authenticate, requirePermission } from "../auth.js";
 import { pool, tx } from "../db.js";
 import { conflict, notFound } from "../errors.js";
-import { asyncHandler, parse } from "../middleware.js";
+import { asyncHandler, idParam, parse } from "../middleware.js";
 
 export const productsRouter = Router();
 productsRouter.use(authenticate);
@@ -29,7 +29,7 @@ productsRouter.get(
   "/:id",
   requirePermission("products:read"),
   asyncHandler(async (req, res) => {
-    const { rows: [p] } = await pool.query("SELECT * FROM products WHERE id = $1", [Number(req.params.id)]);
+    const { rows: [p] } = await pool.query("SELECT * FROM products WHERE id = $1", [idParam(req)]);
     if (!p) throw notFound("product");
     const { rows: adjustments } = await pool.query(
       `SELECT a.id, a.delta, a.reason, a.created_at, u.name AS user_name
@@ -65,11 +65,12 @@ productsRouter.put(
   "/:id",
   requirePermission("products:write"),
   asyncHandler(async (req, res) => {
+    const id = idParam(req);
     const b = parse(ProductBody, req.body);
     const { rows: [p] } = await pool.query(
       `UPDATE products SET sku = $1, name = $2, price = $3, low_stock_threshold = $4, updated_at = now()
        WHERE id = $5 RETURNING *`,
-      [b.sku, b.name, b.price, b.low_stock_threshold, Number(req.params.id)],
+      [b.sku, b.name, b.price, b.low_stock_threshold, id],
     );
     if (!p) throw notFound("product");
     res.json(p);
@@ -83,8 +84,8 @@ productsRouter.post(
   "/:id/adjust",
   requirePermission("inventory:adjust"),
   asyncHandler(async (req, res) => {
+    const id = idParam(req);
     const { delta, reason } = parse(AdjustBody, req.body);
-    const id = Number(req.params.id);
     const product = await tx(async (c) => {
       const { rows: [p] } = await c.query("SELECT stock FROM products WHERE id = $1 FOR UPDATE", [id]);
       if (!p) throw notFound("product");

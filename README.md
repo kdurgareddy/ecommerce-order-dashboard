@@ -104,7 +104,7 @@ Request bodies are validated with zod; errors come back as `{ "error": "...", "d
 cd server && npm test
 ```
 
-Vitest and Supertest cover the order state machine, the permission matrix, JWT signing and tamper detection, and the HTTP auth layer (401 / 403 / 400 paths).
+Vitest and Supertest cover the order state machine, the permission matrix, JWT signing and tamper detection, the HTTP auth layer (401 / 403 / 400 paths), and route id validation (malformed ids get a 400 before any query runs).
 
 ## Load test
 
